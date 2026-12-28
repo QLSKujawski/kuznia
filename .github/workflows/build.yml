@@ -1,0 +1,32 @@
+name: Build Kuznia
+on: [workflow_dispatch]
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install flask pywebview pyinstaller && pyinstaller --onefile --windowed --add-data "ui.html;." --name Kuznia desktop.py
+      - uses: actions/upload-artifact@v4
+        with: {name: kuznia-exe, path: dist/Kuznia.exe}
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - run: npm init -y && npm i @capacitor/core @capacitor/cli @capacitor/android && npx cap init Kuznia pl.kuznia.app --web-dir www && npx cap add android && cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: {name: kuznia-apk, path: android/app/build/outputs/apk/debug/app-debug.apk}
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm init -y && npm i @capacitor/core @capacitor/cli @capacitor/ios && npx cap init Kuznia pl.kuznia.app --web-dir www && npx cap add ios && xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO -derivedDataPath build && mkdir -p Payload && cp -r build/Build/Products/Release-iphoneos/App.app Payload/ && zip -r Kuznia.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: {name: kuznia-ipa, path: Kuznia.ipa}
